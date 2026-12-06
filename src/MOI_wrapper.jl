@@ -141,8 +141,9 @@ MOI.get(::Optimizer, ::MOI.SolverName) = "CuPDLPx"
 
 function MOI.supports(::Optimizer, param::MOI.RawOptimizerAttribute)
     s = Symbol(param.name)
-    return hasfield(Lib.pdhg_parameters_t, s) || 
-           hasfield(Lib.termination_criteria_t, s)
+    return hasfield(Lib.pdhg_parameters_t, s) ||
+           hasfield(Lib.termination_criteria_t, s) ||
+           hasfield(Lib.restart_parameters_t, s)
 end
 
 function MOI.set(optimizer::Optimizer, param::MOI.RawOptimizerAttribute, value)
@@ -153,6 +154,10 @@ function MOI.set(optimizer::Optimizer, param::MOI.RawOptimizerAttribute, value)
         current_criteria = optimizer.parameters.termination_criteria
         new_criteria = _update_immutable(current_criteria, s, value)
         optimizer.parameters = _update_immutable(optimizer.parameters, :termination_criteria, new_criteria)
+    elseif hasfield(Lib.restart_parameters_t, s)
+        current_restart = optimizer.parameters.restart_params
+        new_restart = _update_immutable(current_restart, s, value)
+        optimizer.parameters = _update_immutable(optimizer.parameters, :restart_params, new_restart)
     else
         throw(MOI.UnsupportedAttribute(param))
     end
@@ -165,6 +170,8 @@ function MOI.get(optimizer::Optimizer, param::MOI.RawOptimizerAttribute)
         return getfield(optimizer.parameters, s)
     elseif hasfield(Lib.termination_criteria_t, s)
         return getfield(optimizer.parameters.termination_criteria, s)
+    elseif hasfield(Lib.restart_parameters_t, s)
+        return getfield(optimizer.parameters.restart_params, s)
     else
         throw(MOI.UnsupportedAttribute(param))
     end
